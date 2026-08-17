@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Saffron — a warm pantry. Cream paper, espresso shelves, saffron accents,
-   and photographs of food doing the talking.
+   Saffron — a warm pantry. One neutral scale, one paprika brand accent, and
+   one herb-green support accent. Photographs of food do the talking.
 
    Sections: tokens · base · shell · shared · photos · cards · menu board ·
              discover · market list · recipe page · motion · responsive · print
@@ -11,28 +11,30 @@
 /* --- tokens ------------------------------------------------------------- */
 
 :root {
-  --paper: #faf5ec;
-  --paper-deep: #f2e9d8;
-  --paper-shade: #ebe0cc;
-  --card: #fffdf8;
-  --ink: #241f19;
-  --ink-soft: #6a6257;
-  --ink-faint: #746c60;
-  --line: #e8dcc6;
-  --line-soft: #f1e9db;
+  /* Neutral surfaces and copy. */
+  --paper: #f8f5ef;
+  --paper-deep: #f1ebe1;
+  --paper-shade: #e7dfd2;
+  --card: #fffdf9;
+  --ink: #202a24;
+  --ink-soft: #5e685f;
+  --ink-faint: #687168;
+  --line: #ddd5c7;
+  --line-soft: #eee8de;
 
-  --saffron: #d4571f;
-  --saffron-deep: #a63f13;
-  --saffron-soft: #ea8b45;
-  --sage: #6b8a63;
-  --sage-deep: #45603f;
-  --mustard: #d8a63c;
-  --amber-ink: #8a6415;
+  /* Brand and support colors. Keep components on these two families. */
+  --saffron: #bd4824;
+  --saffron-deep: #8f3218;
+  --saffron-soft: #e1774e;
+  --sage: #66806a;
+  --sage-deep: #405b46;
+  --mustard: var(--saffron);
+  --amber-ink: var(--saffron-deep);
 
-  --espresso: #221d17;
-  --espresso-up: #2f2820;
-  --cream: #f6eddd;
-  --cream-soft: #b9ac99;
+  --espresso: #202a24;
+  --espresso-up: #2b3730;
+  --cream: #f8f5ef;
+  --cream-soft: #c9c3b8;
 
   --focus: #1f6f8b;
 
@@ -41,9 +43,9 @@
   --radius-sm: 11px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 8px 22px rgb(80 58 32 / 6%);
-  --shadow-lift: 0 22px 48px rgb(65 45 24 / 16%);
-  --shadow-deep: 0 30px 70px rgb(45 30 15 / 26%);
+  --shadow-card: 0 8px 22px rgb(32 42 36 / 7%);
+  --shadow-lift: 0 22px 48px rgb(32 42 36 / 16%);
+  --shadow-deep: 0 30px 70px rgb(32 42 36 / 24%);
 
   --ease: cubic-bezier(0.22, 0.68, 0.15, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -59,9 +61,16 @@ html {
   scroll-behavior: smooth;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: hidden;
   background-color: var(--paper);
   /* Paper grain, then two soft pools of warmth in the corners. */
   background-image:
@@ -438,16 +447,27 @@ button {
 }
 
 .topbar__date {
+  display: flex;
+  min-width: 0;
+  align-items: center;
   color: var(--ink-soft);
   font-size: 12px;
 }
 
 .topbar__date span {
+  flex: none;
   margin-right: 7px;
   color: var(--mustard);
 }
 
+.topbar__date-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .topbar__search {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -482,6 +502,7 @@ kbd {
 .page {
   width: 100%;
   max-width: 1180px;
+  margin-inline: auto;
   padding: 30px clamp(20px, 4vw, 54px) 60px;
 }
 
@@ -1903,6 +1924,7 @@ kbd {
 
 .market-group__head h2 {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 9px;
   font-family: var(--font-label);
@@ -1931,6 +1953,12 @@ kbd {
   align-items: center;
   gap: 10px;
   white-space: nowrap;
+}
+
+.market-line input:focus-visible + .market-line__box,
+.step input:focus-visible + .step__number {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .market-group__head small {
@@ -2667,6 +2695,10 @@ kbd {
     height: 62px;
   }
 
+  .page {
+    padding-top: 26px;
+  }
+
   .review {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2690,6 +2722,14 @@ kbd {
     align-items: flex-start;
   }
 
+  .board__head h1 {
+    font-size: clamp(36px, 12vw, 48px);
+  }
+
+  .page {
+    padding: 22px 16px 48px;
+  }
+
   .grid {
     grid-template-columns: 1fr;
   }
@@ -2703,16 +2743,31 @@ kbd {
     border-bottom: 1px solid var(--line-soft);
   }
 
+  .stat:last-child {
+    border-bottom: 0;
+  }
+
   .nav__link {
+    flex-direction: column;
     padding: 9px 10px;
-    font-size: 13px;
+    gap: 3px;
+    font-size: 11px;
   }
 
   .nav__link b {
     display: none;
   }
 
-  .topbar__search span:not([class]) {
+  .topbar {
+    gap: 10px;
+    padding-inline: 16px;
+  }
+
+  .topbar__search {
+    padding: 8px 11px;
+  }
+
+  .topbar__search kbd {
     display: none;
   }
 
@@ -2725,6 +2780,10 @@ kbd {
 
   .hero__panel {
     padding: 20px;
+  }
+
+  .hero__glance ul {
+    columns: auto;
   }
 
   /* Brand on one line, sections on the next, so nothing runs off the edge. */
@@ -2762,6 +2821,36 @@ kbd {
     bottom: 14px;
     max-width: none;
   }
+
+  .ingredient__tick {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 390px) {
+  .topbar__search-label {
+    display: none;
+  }
+
+  .nav__link {
+    padding-inline: 4px;
+  }
+
+  .section-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .market-group__head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (hover: none) {
+  .ingredient__tick {
+    opacity: 1;
+  }
 }
 
 /* --- print -------------------------------------------------------------- */
@@ -2786,6 +2875,21 @@ kbd {
     background: #fff;
   }
 
+  .shell,
+  .shell__main {
+    display: block;
+  }
+
+  .shell::before {
+    display: none;
+  }
+
+  .page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
   .recipe__hero {
     display: block;
     min-height: 0;
@@ -2795,15 +2899,7 @@ kbd {
     color: var(--ink);
   }
 
-  .recipe__hero {
-  min-height: 390px;
-}
-
-.recipe__hero .hero__panel {
-  align-content: center;
-}
-
-.recipe__hero h1 {
+  .recipe__hero h1 {
     text-shadow: none;
   }
 

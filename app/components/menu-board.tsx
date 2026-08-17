@@ -42,20 +42,20 @@ function CookingNext({ entry }: { entry: PlannedRecipe }) {
   const preview = lines.slice(0, 7);
 
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="hero__panel">
-        <span className="hero__stamp">
+    <section className="hero featured" aria-labelledby="hero-title">
+      <div className="hero__panel featured__body">
+        <span className="hero__stamp featured__stamp">
           <i aria-hidden="true" /> Cooking next
         </span>
         <h2 id="hero-title">
           <Link href={`/recipe/${recipe.id}`}>{recipe.title}</Link>
         </h2>
-        <p className="hero__facts">
+        <p className="hero__facts featured__facts">
           {[recipe.cuisine, recipe.category, `${recipe.ingredients.length} ingredients`, `${recipe.steps.length} steps`, recipe.time]
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <div className="hero__actions">
+        <div className="hero__actions featured__actions">
           <Link className="button button--saffron" href={`/recipe/${recipe.id}`}>
             Read the recipe<span aria-hidden="true">→</span>
           </Link>
@@ -65,7 +65,7 @@ function CookingNext({ entry }: { entry: PlannedRecipe }) {
           </button>
         </div>
 
-        <aside className="hero__glance" aria-label="What it needs">
+        <aside className="hero__glance glance" aria-label="What it needs">
           <p className="hero__glance-title">What it needs</p>
           <ul>
             {preview.map((line) => (
@@ -84,7 +84,7 @@ function CookingNext({ entry }: { entry: PlannedRecipe }) {
         </aside>
       </div>
 
-      <div className="hero__media">
+      <div className="hero__media featured__photo">
         <FoodPhoto
           src={recipe.image}
           blurDataURL={recipe.blurDataURL}
@@ -126,7 +126,7 @@ export function MenuBoard() {
         <div>
           <p className="eyebrow">This week</p>
           <h1>
-            What I&apos;m <em>cooking</em>
+            What&apos;s <em>Cooking?</em>
           </h1>
           <p className="board__lede">
             {planned.length

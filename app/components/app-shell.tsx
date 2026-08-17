@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span className="nav__icon">
                   <item.Icon />
                 </span>
-                {item.label}
+                <span className="nav__label">{item.label}</span>
                 {counts[item.href] !== null ? <b>{counts[item.href]}</b> : null}
               </Link>
             );
@@ -142,11 +142,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="shell__main">
         <header className="topbar">
           <p className="topbar__date">
-            <span aria-hidden="true">✦</span> {now === null ? "" : DATE_FORMAT.format(new Date(now))}
+            <span aria-hidden="true">✦</span>
+            <time className="topbar__date-label" dateTime={now === null ? undefined : new Date(now).toISOString()}>
+              {now === null ? "" : DATE_FORMAT.format(new Date(now))}
+            </time>
           </p>
           <Link className="topbar__search" href="/discover?focus=1">
-            <IconSearch /> Search recipes
-            <kbd>⌘K</kbd>
+            <IconSearch />
+            <span className="topbar__search-label">Search recipes</span>
+            <kbd aria-hidden="true">⌘K</kbd>
           </Link>
         </header>
 

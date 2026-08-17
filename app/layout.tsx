@@ -4,7 +4,9 @@ import { DM_Mono, DM_Sans, Playfair_Display } from "next/font/google";
 import { AppShell } from "./components/app-shell";
 import { PantryProvider } from "./lib/store";
 import { SITE, SITE_IMAGE, absoluteUrl } from "./lib/site";
-import "./globals.css";
+// This deliberately named entry gives the UI stylesheet its own stable asset
+// identity, so a deployment cannot pair new markup with a cached old theme.
+import "./saffron.css";
 
 const sans = DM_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const serif = Playfair_Display({ subsets: ["latin"], variable: "--font-serif", display: "swap" });
@@ -51,7 +53,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf5ec",
+  themeColor: "#f8f5ef",
   colorScheme: "light",
 };
 

@@ -127,21 +127,25 @@ export function isTapWater(ingredientName: string): boolean {
   return /^(?:cold |hot |warm |boiling |iced |ice )?water$/.test(normalizeName(ingredientName));
 }
 
-/** A hue per aisle for the small colour dot beside each group heading. */
+/**
+ * A restrained pantry palette for aisle markers. The dots stay within the
+ * same paprika, herb, sand, and slate families as the interface instead of
+ * introducing a rainbow of unrelated accents.
+ */
 export const AISLE_HUE: Record<Aisle, string> = {
-  Fruit: "348 62% 58%",
-  Vegetables: "112 30% 42%",
-  "Herbs & spices": "84 42% 40%",
-  Poultry: "36 68% 56%",
-  Meat: "8 62% 50%",
-  "Fish & seafood": "196 48% 46%",
-  "Dairy & eggs": "44 74% 62%",
-  Bakery: "28 46% 52%",
-  "Rice, pasta & grains": "40 38% 50%",
-  "Tins & jars": "18 34% 46%",
-  "Sauces & oils": "64 40% 44%",
-  "Pantry & baking": "24 26% 46%",
-  Frozen: "202 42% 58%",
-  Drinks: "300 22% 52%",
-  Other: "40 8% 50%",
+  Fruit: "14 58% 49%",
+  Vegetables: "130 23% 39%",
+  "Herbs & spices": "98 25% 37%",
+  Poultry: "32 48% 51%",
+  Meat: "8 40% 43%",
+  "Fish & seafood": "193 28% 42%",
+  "Dairy & eggs": "40 42% 57%",
+  Bakery: "28 36% 48%",
+  "Rice, pasta & grains": "35 28% 47%",
+  "Tins & jars": "22 28% 44%",
+  "Sauces & oils": "20 42% 43%",
+  "Pantry & baking": "31 22% 46%",
+  Frozen: "193 25% 53%",
+  Drinks: "151 20% 40%",
+  Other: "36 8% 48%",
 };

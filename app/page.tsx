@@ -6,13 +6,13 @@ import { pageOpenGraph } from "./lib/site";
 import { websiteJsonLd } from "./lib/structured-data";
 
 export const metadata: Metadata = {
-  title: { absolute: "Saffron · what I'm cooking this week" },
+  title: { absolute: "What's Cooking?" },
   description:
     "The recipes you are cooking this week, what each one needs, and how far through the shopping you are.",
   alternates: { canonical: "/" },
   openGraph: pageOpenGraph({
     url: "/",
-    title: "This week · Saffron",
+    title: "What's Cooking?",
     description: "The recipes you are cooking this week, and everything they need.",
   }),
 };
