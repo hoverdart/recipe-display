@@ -1,17 +1,11 @@
+import { splitIngredientLine } from "@/app/lib/measures";
+import type { Recipe } from "@/app/lib/types";
+
 const FETCH_TIMEOUT_MS = 8_000;
 const MAX_HTML_BYTES = 1_500_000;
 const MAX_REDIRECTS = 3;
 
 type JsonRecord = Record<string, unknown>;
-
-type ExtractedRecipe = {
-  title: string;
-  source: string;
-  time: string;
-  servings: string;
-  ingredients: string[];
-  instructions: string[];
-};
 
 class ExtractionError extends Error {
   constructor(
@@ -250,25 +244,63 @@ function findRecipeJsonLd(html: string): JsonRecord | null {
   return null;
 }
 
-function extractRecipe(recipe: JsonRecord, sourceUrl: URL): ExtractedRecipe {
-  const title = textValues(recipe.name)[0] ?? "";
-  const ingredients = unique(textValues(recipe.recipeIngredient));
-  const instructions = unique(instructionValues(recipe.recipeInstructions));
+/** JSON-LD images come as a string, a list, or an ImageObject. */
+function imageUrl(value: unknown, sourceUrl: URL): string | undefined {
+  const candidates = (Array.isArray(value) ? value : [value]).flatMap((item) => {
+    if (typeof item === "string") return [item];
+    if (isRecord(item) && typeof item.url === "string") return [item.url];
+    return [];
+  });
 
-  if (!title || !ingredients.length || !instructions.length) {
+  for (const candidate of candidates) {
+    try {
+      const resolved = new URL(candidate, sourceUrl);
+      if (resolved.protocol === "https:" || resolved.protocol === "http:") return resolved.toString();
+    } catch {
+      // Skip anything that is not a usable address.
+    }
+  }
+
+  return undefined;
+}
+
+/** A short, stable id from the address, so re-importing does not duplicate. */
+function idForUrl(sourceUrl: URL): string {
+  const key = `${sourceUrl.hostname}${sourceUrl.pathname}`.replace(/\/$/, "");
+  let hash = 0;
+  for (const character of key) hash = (hash * 31 + character.charCodeAt(0)) | 0;
+  return `import-${Math.abs(hash).toString(36)}`;
+}
+
+function extractRecipe(recipe: JsonRecord, sourceUrl: URL): Recipe {
+  const title = textValues(recipe.name)[0] ?? "";
+  const ingredientLines = unique(textValues(recipe.recipeIngredient));
+  const steps = unique(instructionValues(recipe.recipeInstructions));
+
+  if (!title || !ingredientLines.length || !steps.length) {
     throw new ExtractionError(
       "We found the page, but it does not publish a complete recipe we can import.",
       422,
     );
   }
 
+  const time = formatDuration(recipe.totalTime ?? recipe.cookTime ?? recipe.prepTime);
+  const servings = textValues(recipe.recipeYield)[0];
+
   return {
+    id: idForUrl(sourceUrl),
     title,
-    source: sourceUrl.hostname.replace(/^www\./i, ""),
-    time: formatDuration(recipe.totalTime ?? recipe.cookTime ?? recipe.prepTime),
-    servings: textValues(recipe.recipeYield)[0] ?? "Servings unknown",
-    ingredients,
-    instructions,
+    origin: "import",
+    ingredients: ingredientLines.map(splitIngredientLine),
+    steps,
+    tags: unique(textValues(recipe.keywords).flatMap((keyword) => keyword.split(","))).slice(0, 6),
+    image: imageUrl(recipe.image, sourceUrl),
+    category: textValues(recipe.recipeCategory)[0],
+    cuisine: textValues(recipe.recipeCuisine)[0],
+    time: time === "Time unknown" ? undefined : time,
+    servings: servings ? (/\d/.test(servings) && !/serv|piece|slice|makes/i.test(servings) ? `Serves ${servings}` : servings) : undefined,
+    sourceName: sourceUrl.hostname.replace(/^www\./i, ""),
+    sourceUrl: sourceUrl.toString(),
   };
 }
 
@@ -286,7 +318,7 @@ export async function POST(request: Request) {
       throw new ExtractionError("We could not find recipe details on that page.", 422);
     }
 
-    return Response.json(extractRecipe(recipe, page.url));
+    return Response.json({ recipe: extractRecipe(recipe, page.url) });
   } catch (error) {
     if (error instanceof ExtractionError) {
       return Response.json({ message: error.message }, { status: error.status });

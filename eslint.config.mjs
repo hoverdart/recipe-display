@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scratch checkouts made by external tooling, not part of this app.
+    ".kiss-worktrees/**",
   ]),
 ]);
 
