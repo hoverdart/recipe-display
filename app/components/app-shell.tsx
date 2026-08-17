@@ -4,16 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, type ReactNode } from "react";
 
-import { buildMarketList } from "@/app/lib/market";
+import { buildMarketList, countPicked } from "@/app/lib/market";
 import { usePantry } from "@/app/lib/store";
-import { FoodPhoto } from "./food-photo";
-import { IconBasket, IconMenu, IconSearch } from "./icons";
+import { IconBasket, IconPot, IconSearch } from "./icons";
 import { TimerList, useNow } from "./kitchen-timers";
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
 
 const NAV = [
-  { href: "/", label: "This week", Icon: IconMenu },
+  { href: "/", label: "This week", Icon: IconPot },
   { href: "/discover", label: "Discover", Icon: IconSearch },
   { href: "/market", label: "Market list", Icon: IconBasket },
 ];
@@ -40,8 +39,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { planned, state, notice, hydrated } = usePantry();
 
   const marketLines = useMemo(() => buildMarketList(planned), [planned]);
-  const leftToBuy = marketLines.filter((line) => !state.picked.includes(line.key)).length;
-  const next = planned[0];
+  const picked = countPicked(marketLines, state.picked);
+  const leftToBuy = marketLines.length - picked;
+  const shopped = marketLines.length ? Math.round((picked / marketLines.length) * 100) : 0;
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -91,33 +91,51 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
+        {planned.length ? (
+          <section className="shelf" aria-label="On the menu">
+            <span className="eyebrow">On the menu</span>
+            <ol className="shelf__list">
+              {planned.slice(0, 5).map(({ recipe }, index) => (
+                <li key={recipe.id}>
+                  <Link href={`/recipe/${recipe.id}`}>
+                    <b>{index + 1}</b>
+                    <span>{recipe.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            {planned.length > 5 ? (
+              <Link className="shelf__more" href="/">
+                +{planned.length - 5} more
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
+
         <div className="sidebar__bottom">
           {state.timers.length ? (
-            <section className="sidebar__card sidebar__card--timers" aria-label="Running timers">
-              <span className="eyebrow">ON THE HOB</span>
+            <section className="sidebar__card" aria-label="Running timers">
+              <span className="eyebrow">On the hob</span>
               <TimerList compact />
             </section>
           ) : null}
 
-          {next ? (
-            <Link className="up-next" href={`/recipe/${next.recipe.id}`}>
-              <FoodPhoto
-                src={next.recipe.image}
-                blurDataURL={next.recipe.blurDataURL}
-                alt=""
-                sizes="72px"
-                className="photo--tile"
-              />
-              <span>
-                <small>COOKING NEXT</small>
-                <strong>{next.recipe.title}</strong>
+          {marketLines.length ? (
+            <Link className="basket" href="/market">
+              <span className="basket__head">
+                Market list
+                <b>
+                  {picked}/{marketLines.length}
+                </b>
               </span>
+              <span className="progress__bar">
+                <i style={{ width: `${shopped}%` }} />
+              </span>
+              <small>{leftToBuy ? `${leftToBuy} still to buy` : "Nothing left to buy"}</small>
             </Link>
           ) : null}
 
-          <p className="sidebar__note">
-            Everything you save stays on this device. {leftToBuy ? `${leftToBuy} things left to buy.` : "Nothing left to buy."}
-          </p>
+          <p className="sidebar__note">Everything is saved on this device.</p>
         </div>
       </aside>
 
@@ -135,9 +153,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="page">{children}</main>
 
         <footer className="credit">
-          <span>Saffron — your recipe pantry.</span>
+          <span>Saffron — my recipe pantry.</span>
+          <nav className="credit__links" aria-label="Footer">
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
           <span>
-            Recipe text and photography from{" "}
+            Recipes and photos from{" "}
             <a href="https://www.themealdb.com" target="_blank" rel="noreferrer">
               TheMealDB
             </a>

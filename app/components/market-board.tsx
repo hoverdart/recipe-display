@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { buildMarketList, countPicked, groupMarketList, marketListText } from "@/app/lib/market";
 import { usePantry } from "@/app/lib/store";
 import type { GroupMode } from "@/app/lib/types";
+import { Opening } from "./opening";
 
 const GROUP_MODES: { mode: GroupMode; label: string; hint: string }[] = [
   { mode: "aisle", label: "By aisle", hint: "grouped the way the shop is laid out" },
@@ -13,7 +14,28 @@ const GROUP_MODES: { mode: GroupMode; label: string; hint: string }[] = [
   { mode: "az", label: "A to Z", hint: "one straight list" },
 ];
 
-/** The market list: everything the menu needs, merged and grouped. */
+const DIAL_CIRCUMFERENCE = 2 * Math.PI * 19;
+
+function ProgressRing({ percent }: { percent: number }) {
+  return (
+    <div className="dial" role="img" aria-label={`${percent}% picked up`}>
+      <svg viewBox="0 0 44 44">
+        <circle className="dial__track" cx="22" cy="22" r="19" />
+        <circle
+          className="dial__value"
+          cx="22"
+          cy="22"
+          r="19"
+          strokeDasharray={DIAL_CIRCUMFERENCE}
+          strokeDashoffset={DIAL_CIRCUMFERENCE * (1 - percent / 100)}
+        />
+      </svg>
+      <span>{percent}%</span>
+    </div>
+  );
+}
+
+/** Everything the menu needs, merged and grouped however you shop. */
 export function MarketBoard() {
   const { planned, state, hydrated, togglePicked, setPickedMany, clearPicked, setGroupBy, setPreferences, notify } =
     usePantry();
@@ -28,6 +50,10 @@ export function MarketBoard() {
   const progress = all.length ? Math.round((picked / all.length) * 100) : 0;
   const pickedKeys = new Set(state.picked);
 
+  // One long A–Z list flows across columns itself; the grouped views tile.
+  const layout =
+    groupBy === "recipe" ? "market market--by-recipe" : groupBy === "az" ? "market market--flat" : "market";
+
   const visibleGroups = groups
     .map((group) => ({
       ...group,
@@ -38,26 +64,20 @@ export function MarketBoard() {
   async function copyList() {
     try {
       await navigator.clipboard.writeText(marketListText(groups));
-      notify("Market list copied.");
+      notify("List copied.");
     } catch {
-      notify("Your browser would not let us copy the list.");
+      notify("The browser would not let us copy that.");
     }
   }
 
-  if (!hydrated) {
-    return (
-      <div className="loading" role="status">
-        Gathering the list…
-      </div>
-    );
-  }
+  if (!hydrated) return <Opening label="Gathering the list…" />;
 
   if (!planned.length) {
     return (
       <div className="board">
         <header className="board__head">
           <div>
-            <p className="eyebrow">THE PANTRY RUN</p>
+            <p className="eyebrow">The pantry run</p>
             <h1>
               Market <em>list</em>
             </h1>
@@ -65,16 +85,18 @@ export function MarketBoard() {
         </header>
         <section className="empty">
           <div className="empty__art" aria-hidden="true">
-            <span>☑</span>
+            <i />
+            <i />
+            <i />
           </div>
           <h2>Nothing to buy yet</h2>
-          <p>Put a recipe on the menu and its ingredients arrive here, merged and grouped for the shop.</p>
+          <p>Put a recipe on the menu and its ingredients land here, added together and sorted for the shop.</p>
           <div className="empty__actions">
             <Link className="button button--solid" href="/discover">
-              Find a recipe
+              Find something to cook
             </Link>
             <Link className="text-link" href="/">
-              Back to the menu
+              Back to this week
             </Link>
           </div>
         </section>
@@ -86,16 +108,17 @@ export function MarketBoard() {
     <div className="board">
       <header className="board__head">
         <div>
-          <p className="eyebrow">THE PANTRY RUN</p>
+          <p className="eyebrow">The pantry run</p>
           <h1>
             Market <em>list</em>
           </h1>
           <p className="board__lede">
-            {all.length} things for {planned.length} {planned.length === 1 ? "recipe" : "recipes"}. Amounts for the same
-            ingredient are added together.
+            {all.length} things for {planned.length} {planned.length === 1 ? "recipe" : "recipes"}. The same ingredient
+            twice? Added together.
           </p>
         </div>
         <div className="board__head-actions">
+          <ProgressRing percent={progress} />
           <button type="button" className="button" onClick={copyList}>
             Copy list
           </button>
@@ -113,7 +136,8 @@ export function MarketBoard() {
           <strong>
             {picked} of {all.length}
           </strong>{" "}
-          picked up · {progress}%
+          in the basket
+          {picked === all.length ? " — that's the lot." : ""}
         </p>
       </section>
 
@@ -154,7 +178,7 @@ export function MarketBoard() {
       </section>
 
       {visibleGroups.length ? (
-        <div className={groupBy === "recipe" ? "market market--by-recipe" : "market"}>
+        <div className={layout}>
           {visibleGroups.map((group) => {
             const groupKeys = group.lines.map((line) => line.key);
             const groupPicked = groupKeys.every((key) => pickedKeys.has(key));
@@ -207,11 +231,11 @@ export function MarketBoard() {
         </div>
       ) : (
         <section className="empty empty--inline">
-          <h2>All picked up</h2>
+          <h2>All ticked off</h2>
           <p>
-            Every line on the list is ticked off.{" "}
+            Nothing left on the list.{" "}
             <button type="button" className="text-link" onClick={() => setPreferences({ hidePicked: false })}>
-              Show the whole list
+              Show the whole thing
             </button>{" "}
             or{" "}
             <Link className="text-link" href="/">
@@ -223,7 +247,7 @@ export function MarketBoard() {
       )}
 
       <section className="market-from" aria-label="Recipes on this list">
-        <p className="eyebrow">EVERYTHING HERE COMES FROM</p>
+        <p className="eyebrow">All of this comes from</p>
         <div className="market-from__chips">
           {planned.map(({ recipe, batches }) => (
             <Link key={recipe.id} className="chip chip--link" href={`/recipe/${recipe.id}`}>

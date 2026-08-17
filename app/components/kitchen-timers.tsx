@@ -65,14 +65,14 @@ export function KitchenClock() {
       <span className="clock__label">Kitchen clock</span>
       <p className="clock__time">
         {date ? TIME_FORMAT.format(date) : "--:--"}
-        <small>{date ? SECONDS_FORMAT.format(date).padStart(2, "0") : "--"}</small>
+        <small>:{date ? SECONDS_FORMAT.format(date).padStart(2, "0") : "--"}</small>
       </p>
       <span className="clock__date">{date ? DATE_FORMAT.format(date) : ""}</span>
     </div>
   );
 }
 
-const PRESETS = [1, 5, 10, 20, 45];
+const PRESETS = [5, 10, 20, 45];
 
 /** Preset and custom timers, tied to the recipe you are cooking. */
 export function TimerStarter({ recipe }: { recipe?: Recipe }) {
@@ -89,7 +89,7 @@ export function TimerStarter({ recipe }: { recipe?: Recipe }) {
 
   return (
     <div className="timer-starter">
-      <span className="tool__label">Timers</span>
+      <span className="tool__label">Timer</span>
       <div className="timer-starter__presets">
         {PRESETS.map((preset) => (
           <button key={preset} type="button" className="pill-button" onClick={() => start(preset)}>

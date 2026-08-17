@@ -18,10 +18,11 @@ const COMMON = {
   focusable: false,
 };
 
-export function IconMenu({ className }: IconProps) {
+export function IconPot({ className }: IconProps) {
   return (
     <svg {...COMMON} className={className}>
-      <path d="M2.5 4h11M2.5 8h11M2.5 12h7" />
+      <path d="M2.6 6.5h10.8v4.2a2.6 2.6 0 0 1-2.6 2.6H5.2a2.6 2.6 0 0 1-2.6-2.6z" />
+      <path d="M1.2 6.5h13.6M6 4.2c0-.9.9-1.1.9-2M9.4 4.4c0-.8.7-1 .7-1.8" />
     </svg>
   );
 }

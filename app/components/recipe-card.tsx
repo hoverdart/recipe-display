@@ -6,12 +6,12 @@ import { usePantry } from "@/app/lib/store";
 import type { Recipe } from "@/app/lib/types";
 import { FoodPhoto } from "./food-photo";
 
-const CARD_SIZES = "(max-width: 700px) 92vw, (max-width: 1100px) 44vw, 300px";
+const CARD_SIZES = "(max-width: 700px) 92vw, (max-width: 1100px) 44vw, 320px";
 
 const ORIGIN_LABEL: Record<Recipe["origin"], string | null> = {
   library: null,
   web: "found online",
-  import: "your import",
+  import: "my import",
 };
 
 type Props = {
@@ -28,17 +28,29 @@ export function RecipeCard({ recipe, reasons, eager }: Props) {
 
   return (
     <article className={planned ? "card card--planned" : "card"}>
-      <Link className="card__photo" href={`/recipe/${recipe.id}`} tabIndex={-1} aria-hidden="true">
-        <FoodPhoto
-          src={recipe.image}
-          blurDataURL={recipe.blurDataURL}
-          alt=""
-          sizes={CARD_SIZES}
-          eager={eager}
-        />
+      <div className="card__frame">
+        <Link className="card__photo" href={`/recipe/${recipe.id}`} tabIndex={-1} aria-hidden="true">
+          <FoodPhoto
+            src={recipe.image}
+            blurDataURL={recipe.blurDataURL}
+            alt={recipe.title}
+            sizes={CARD_SIZES}
+            eager={eager}
+          />
+        </Link>
         {badge ? <span className="card__badge">{badge}</span> : null}
+        <button
+          type="button"
+          className={planned ? "card__save card__save--on" : "card__save"}
+          onClick={() => (planned ? removeRecipe(recipe.id) : addRecipe(recipe))}
+          aria-pressed={planned}
+          title={planned ? "On the menu — click to take it off" : "Add to the menu"}
+        >
+          <span aria-hidden="true">{planned ? "✓" : "+"}</span>
+          <span className="sr-only">{planned ? `Take ${recipe.title} off the menu` : `Add ${recipe.title} to the menu`}</span>
+        </button>
         {planned ? <span className="card__flag">on the menu</span> : null}
-      </Link>
+      </div>
 
       <div className="card__body">
         <p className="card__kicker">{[recipe.cuisine, recipe.category].filter(Boolean).join(" · ") || recipe.sourceName}</p>
@@ -50,22 +62,12 @@ export function RecipeCard({ recipe, reasons, eager }: Props) {
           {recipe.steps.length ? ` · ${recipe.steps.length} steps` : ""}
           {recipe.time ? ` · ${recipe.time}` : ""}
         </p>
-        {reasons?.length ? <p className="card__match">matched in {reasons.join(", ")}</p> : null}
+        {reasons?.length ? <p className="card__match">found in {reasons.join(", ")}</p> : null}
       </div>
 
-      <div className="card__actions">
-        <button
-          type="button"
-          className={planned ? "chip-button chip-button--on" : "chip-button"}
-          onClick={() => (planned ? removeRecipe(recipe.id) : addRecipe(recipe))}
-        >
-          {planned ? "On the menu" : "Add to menu"}
-          <span aria-hidden="true">{planned ? "✓" : "+"}</span>
-        </button>
-        <Link className="text-link" href={`/recipe/${recipe.id}`}>
-          Open<span aria-hidden="true"> →</span>
-        </Link>
-      </div>
+      <Link className="card__open" href={`/recipe/${recipe.id}`}>
+        Read the recipe<span aria-hidden="true">→</span>
+      </Link>
     </article>
   );
 }

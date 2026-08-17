@@ -17,6 +17,12 @@ const SCALES = [
   { value: 3, label: "3" },
 ];
 
+const ORIGIN_LABEL: Record<Recipe["origin"], string> = {
+  library: "From the shelf",
+  web: "Found online",
+  import: "My import",
+};
+
 type WakeLockNavigator = Navigator & {
   wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };
 };
@@ -24,7 +30,7 @@ type WakeLockNavigator = Navigator & {
 /** Browsers differ, and only the browser knows — so this is read after mount. */
 const NO_CHANGES = () => () => {};
 
-/** Keeps the screen on while your hands are covered in flour. */
+/** Keeps the screen awake while your hands are covered in flour. */
 function useWakeLock() {
   const sentinel = useRef<{ release: () => Promise<void> } | null>(null);
   const [held, setHeld] = useState(false);
@@ -63,6 +69,7 @@ function useWakeLock() {
   return { supported, held, toggle };
 }
 
+/** Every time a step mentions, say, 20 minutes, that becomes a one-tap timer. */
 function StepTimers({ step, recipe }: { step: string; recipe: Recipe }) {
   const { startTimer } = usePantry();
   const durations = useMemo(() => extractDurations(step), [step]);
@@ -75,6 +82,7 @@ function StepTimers({ step, recipe }: { step: string; recipe: Recipe }) {
           key={duration.ms}
           type="button"
           className="pill-button pill-button--tiny"
+          title={`Start a ${duration.label} timer`}
           onClick={() =>
             startTimer({
               label: duration.label,
@@ -84,7 +92,7 @@ function StepTimers({ step, recipe }: { step: string; recipe: Recipe }) {
             })
           }
         >
-          <span aria-hidden="true">◷</span> {duration.label}
+          <span aria-hidden="true">◔</span> {duration.label}
         </button>
       ))}
     </span>
@@ -93,14 +101,14 @@ function StepTimers({ step, recipe }: { step: string; recipe: Recipe }) {
 
 type Props = {
   id: string;
-  /** Filled in on the server for library recipes so the page renders instantly. */
+  /** Filled in on the server for shelf recipes so the page renders instantly. */
   initialRecipe: Recipe | null;
 };
 
 /**
  * One recipe, everything about it, plus the tools you actually want while
- * cooking: a clock, timers wired to the method, batch scaling, unit switching,
- * step ticking and a place for your own notes.
+ * cooking: a clock, timers wired into the method, batch scaling, unit
+ * switching, step ticking, and somewhere to write what you changed.
  */
 export function RecipeDetail({ id, initialRecipe }: Props) {
   const {
@@ -162,18 +170,18 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
       <div className="board">
         <section className="empty">
           <div className="empty__art" aria-hidden="true">
-            <span>✦</span>
+            <i />
+            <i />
+            <i />
           </div>
-          <h1>{looking ? "Finding that recipe…" : "We do not have that recipe"}</h1>
-          {looking ? null : (
-            <p>It may have been taken out of your pantry, or the link points at something we cannot read.</p>
-          )}
+          <h1>{looking ? "Finding that recipe…" : "That recipe isn't here"}</h1>
+          {looking ? null : <p>It may have been taken out of the pantry, or the link points at something we cannot read.</p>}
           <div className="empty__actions">
             <Link className="button button--solid" href="/discover">
               Search the shelf
             </Link>
             <Link className="text-link" href="/">
-              Back to the menu
+              Back to this week
             </Link>
           </div>
         </section>
@@ -190,40 +198,30 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
       <nav className="recipe__back" aria-label="Breadcrumb">
         <Link className="text-link" href={planned ? "/" : "/discover"}>
           <span aria-hidden="true">← </span>
-          {planned ? "This week" : "Discover"}
+          {planned ? "Back to this week" : "Back to the shelf"}
         </Link>
       </nav>
 
       <header className="recipe__hero">
-        <FoodPhoto
-          src={recipe.image}
-          blurDataURL={recipe.blurDataURL}
-          alt={recipe.title}
-          sizes="(max-width: 900px) 92vw, 460px"
-          className="photo--hero"
-          eager
-        />
-
-        <div className="recipe__intro">
-          <p className="eyebrow">{recipe.origin === "library" ? "FROM THE PANTRY SHELF" : recipe.origin === "web" ? "FOUND ONLINE" : "YOUR IMPORT"}</p>
+        <div className="hero__panel">
+          <p className="eyebrow eyebrow--light">{ORIGIN_LABEL[recipe.origin]}</p>
           <h1>{recipe.title}</h1>
-          {facts.length ? <p className="recipe__facts">{facts.join(" · ")}</p> : null}
-          <p className="recipe__counts">
-            {recipe.ingredients.length} ingredients · {recipe.steps.length} steps
+          <p className="recipe__facts">
+            {[...facts, `${recipe.ingredients.length} ingredients`, `${recipe.steps.length} steps`].join(" · ")}
           </p>
 
           <div className="recipe__actions">
             <button
               type="button"
-              className={planned ? "button" : "button button--solid"}
+              className={planned ? "button button--ghost" : "button button--saffron"}
               onClick={() => (planned ? removeRecipe(recipe.id) : addRecipe(recipe))}
             >
-              {planned ? "Take off the menu" : "Add to the menu"}
-              <span aria-hidden="true">{planned ? "" : " +"}</span>
+              {planned ? "On the menu — take it off" : "Add to the menu"}
+              <span aria-hidden="true">{planned ? "✓" : "+"}</span>
             </button>
 
             {planned ? (
-              <div className="stepper" role="group" aria-label="Batches on the menu">
+              <div className="stepper stepper--light" role="group" aria-label="Batches on the menu">
                 <button
                   type="button"
                   onClick={() => setBatches(recipe.id, batches - 1)}
@@ -242,57 +240,71 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
             ) : null}
 
             {recipe.sourceUrl ? (
-              <a className="text-link" href={recipe.sourceUrl} target="_blank" rel="noreferrer">
-                {recipe.sourceName ?? "Original recipe"}
+              <a className="text-link text-link--light" href={recipe.sourceUrl} target="_blank" rel="noreferrer">
+                {recipe.sourceName ?? "The original"}
                 <span aria-hidden="true"> ↗</span>
               </a>
             ) : null}
             {recipe.video ? (
-              <a className="text-link" href={recipe.video} target="_blank" rel="noreferrer">
+              <a className="text-link text-link--light" href={recipe.video} target="_blank" rel="noreferrer">
                 Watch it made<span aria-hidden="true"> ↗</span>
               </a>
             ) : null}
           </div>
+        </div>
 
-          {recipe.tags.length ? (
-            <ul className="tag-row">
-              {recipe.tags.map((tag) => (
-                <li key={tag}>{tag}</li>
-              ))}
-            </ul>
-          ) : null}
+        <div className="hero__media">
+          <FoodPhoto
+            src={recipe.image}
+            blurDataURL={recipe.blurDataURL}
+            alt={recipe.title}
+            sizes="(max-width: 820px) 100vw, 560px"
+            className="hero__photo"
+            eager
+          />
+          <div className="hero__scrim" aria-hidden="true" />
         </div>
       </header>
 
-      <section className="tools" aria-label="Cooking tools">
+      {recipe.tags.length ? (
+        <ul className="tag-row">
+          {recipe.tags.map((tag) => (
+            <li key={tag}>{tag}</li>
+          ))}
+        </ul>
+      ) : null}
+
+      <section className="cookbar" aria-label="Cooking tools">
         <KitchenClock />
 
         <div className="tool">
           <span className="tool__label">Batch</span>
-          <div className="segmented segmented--small" role="group" aria-label="Scale the ingredients">
-            {SCALES.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={scale === option.value ? "segmented__button segmented__button--on" : "segmented__button"}
-                onClick={() => setChosenScale(option.value)}
-                aria-pressed={scale === option.value}
-              >
-                ×{option.label}
-              </button>
-            ))}
+          <div className="tool__row">
+            <div className="segmented segmented--small" role="group" aria-label="Scale the ingredients">
+              {SCALES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={scale === option.value ? "segmented__button segmented__button--on" : "segmented__button"}
+                  onClick={() => setChosenScale(option.value)}
+                  aria-pressed={scale === option.value}
+                >
+                  ×{option.label}
+                </button>
+              ))}
+            </div>
+            <label className="switch">
+              <input type="checkbox" checked={metric} onChange={(event) => setMetric(event.target.checked)} />
+              <span>Metric</span>
+            </label>
           </div>
-          <label className="switch">
-            <input type="checkbox" checked={metric} onChange={(event) => setMetric(event.target.checked)} />
-            <span>Metric</span>
-          </label>
         </div>
 
         <TimerStarter recipe={recipe} />
 
-        <div className="tool tool--extras">
+        <div className="tool">
           <span className="tool__label">Kitchen</span>
-          <div className="tool__buttons">
+          <div className="tool__row">
             {wakeLock.supported ? (
               <button
                 type="button"
@@ -320,7 +332,7 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
         <section className="ingredients" aria-labelledby="ingredients-heading">
           <div className="section-head">
             <div>
-              <p className="eyebrow">WHAT YOU NEED</p>
+              <p className="eyebrow">What you need</p>
               <h2 id="ingredients-heading">Ingredients</h2>
             </div>
             {scale !== 1 ? <span className="section-head__note">amounts ×{scale}</span> : null}
@@ -342,9 +354,9 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
                     className="ingredient__tick"
                     onClick={() => togglePicked(key)}
                     aria-pressed={have}
-                    title={have ? "On the shelf already" : "Mark as already picked up"}
+                    title={have ? "Already in the basket" : "Mark as bought"}
                   >
-                    {have ? "have it" : "tick"}
+                    {have ? "got it" : "tick"}
                   </button>
                 </li>
               );
@@ -352,7 +364,7 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
           </ul>
 
           <p className="ingredients__note">
-            Ticking an ingredient marks it off your{" "}
+            Tick something here and it comes off the{" "}
             <Link className="text-link" href="/market">
               market list
             </Link>{" "}
@@ -363,7 +375,7 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
         <section className="method" aria-labelledby="method-heading">
           <div className="section-head">
             <div>
-              <p className="eyebrow">HOW IT COMES TOGETHER</p>
+              <p className="eyebrow">How it goes</p>
               <h2 id="method-heading">Method</h2>
             </div>
             <span className="section-head__note">
@@ -391,7 +403,7 @@ export function RecipeDetail({ id, initialRecipe }: Props) {
 
           <div className="notes">
             <label htmlFor="recipe-notes" className="eyebrow">
-              YOUR NOTES
+              My notes
             </label>
             <textarea
               id="recipe-notes"

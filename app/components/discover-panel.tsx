@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CATEGORIES, CUISINES, QUICK_SEARCHES, libraryRecipes, randomRecipe } from "@/app/lib/recipes";
@@ -17,16 +17,19 @@ const WEB_SEARCH_MIN_LENGTH = 3;
 
 type WebState = "idle" | "loading" | "ready" | "error";
 
+type Props = {
+  /** Read from ?q= on the server, so the first paint already has results. */
+  initialQuery: string;
+  /** ⌘K and the topbar link arrive here asking for the cursor. */
+  takeFocus: boolean;
+};
+
 /** Search, filter, and import — everything that fills the shelf. */
-export function DiscoverPanel() {
+export function DiscoverPanel({ initialQuery, takeFocus }: Props) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { addRecipe } = usePantry();
 
-  const [filters, setFilters] = useState<SearchFilters>(() => ({
-    ...EMPTY_FILTERS,
-    query: searchParams.get("q") ?? "",
-  }));
+  const [filters, setFilters] = useState<SearchFilters>(() => ({ ...EMPTY_FILTERS, query: initialQuery }));
   const [webRecipes, setWebRecipes] = useState<Recipe[]>([]);
   const [webState, setWebState] = useState<WebState>("idle");
   const [webMessage, setWebMessage] = useState("");
@@ -34,10 +37,9 @@ export function DiscoverPanel() {
 
   const update = useCallback((patch: Partial<SearchFilters>) => setFilters((current) => ({ ...current, ...patch })), []);
 
-  // ⌘K and the topbar link both arrive here asking for the cursor.
   useEffect(() => {
-    if (searchParams.get("focus")) inputRef.current?.focus();
-  }, [searchParams]);
+    if (takeFocus) inputRef.current?.focus();
+  }, [takeFocus]);
 
   // Keep the address bar in step so a search can be shared or reloaded.
   useEffect(() => {
@@ -100,17 +102,16 @@ export function DiscoverPanel() {
     <div className="board">
       <header className="board__head">
         <div>
-          <p className="eyebrow">THE SHELF</p>
+          <p className="eyebrow">The shelf</p>
           <h1>
-            Find something <em>lovely</em> to cook
+            Find something to <em>cook</em>
           </h1>
           <p className="board__lede">
-            {libraryRecipes.length} recipes in the pantry, searchable by dish, cuisine, tag or any ingredient you have
-            in the fridge.
+            {libraryRecipes.length} recipes on the shelf. Search by dish, cuisine, tag, or whatever is in the fridge.
           </p>
         </div>
         <button type="button" className="button" onClick={() => addRecipe(randomRecipe())}>
-          Surprise me
+          Pick one for me
         </button>
       </header>
 
@@ -121,7 +122,7 @@ export function DiscoverPanel() {
             ref={inputRef}
             value={filters.query}
             onChange={(event) => update({ query: event.target.value })}
-            placeholder="Search by dish or ingredient — try “prawns” or “one pan”"
+            placeholder="Search by dish or ingredient — try prawns, or one pan"
             aria-label="Search recipes"
             enterKeyHint="search"
           />
@@ -223,7 +224,7 @@ export function DiscoverPanel() {
               ?
             </p>
           ) : (
-            <p>Try a single ingredient, or search the wider web below.</p>
+            <p>Try a single ingredient, or look further afield below.</p>
           )}
         </section>
       )}
@@ -232,7 +233,7 @@ export function DiscoverPanel() {
         <section className="board__section" aria-labelledby="web-heading">
           <div className="section-head">
             <div>
-              <p className="eyebrow">BEYOND THE SHELF</p>
+              <p className="eyebrow">Further afield</p>
               <h2 id="web-heading">Found online for “{query}”</h2>
             </div>
             {webState === "loading" ? <span className="section-head__note">searching…</span> : null}
@@ -241,7 +242,7 @@ export function DiscoverPanel() {
           {webState === "error" ? <p className="form-error">{webMessage}</p> : null}
 
           {webState === "ready" && !extraWeb.length ? (
-            <p className="empty-note">Nothing new out there — the shelf already has the best of it.</p>
+            <p className="empty-note">Nothing new out there.</p>
           ) : null}
 
           {extraWeb.length ? (

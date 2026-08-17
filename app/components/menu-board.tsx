@@ -8,13 +8,14 @@ import { buildMarketList, buildRecipeLines, countPicked, type PlannedRecipe } fr
 import { randomRecipe } from "@/app/lib/recipes";
 import { usePantry } from "@/app/lib/store";
 import { FoodPhoto } from "./food-photo";
+import { Opening } from "./opening";
 import { RecipeCard } from "./recipe-card";
 
-function BatchStepper({ recipeId, batches }: { recipeId: string; batches: number }) {
+function BatchStepper({ recipeId, batches, tone }: { recipeId: string; batches: number; tone?: "light" }) {
   const { setBatches } = usePantry();
 
   return (
-    <div className="stepper" role="group" aria-label="Batches to cook">
+    <div className={tone === "light" ? "stepper stepper--light" : "stepper"} role="group" aria-label="Batches to cook">
       <button
         type="button"
         onClick={() => setBatches(recipeId, batches - 1)}
@@ -33,60 +34,66 @@ function BatchStepper({ recipeId, batches }: { recipeId: string; batches: number
   );
 }
 
-function Featured({ entry }: { entry: PlannedRecipe }) {
+/** The big one: the recipe you are cooking next, photograph and all. */
+function CookingNext({ entry }: { entry: PlannedRecipe }) {
   const { removeRecipe } = usePantry();
   const { recipe, batches } = entry;
   const lines = useMemo(() => buildRecipeLines(entry), [entry]);
-  const preview = lines.slice(0, 9);
+  const preview = lines.slice(0, 7);
 
   return (
-    <section className="featured" aria-labelledby="featured-title">
-      <Link className="featured__photo" href={`/recipe/${recipe.id}`} aria-label={`Open ${recipe.title}`}>
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="hero__panel">
+        <span className="hero__stamp">
+          <i aria-hidden="true" /> Cooking next
+        </span>
+        <h2 id="hero-title">
+          <Link href={`/recipe/${recipe.id}`}>{recipe.title}</Link>
+        </h2>
+        <p className="hero__facts">
+          {[recipe.cuisine, recipe.category, `${recipe.ingredients.length} ingredients`, `${recipe.steps.length} steps`, recipe.time]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        <div className="hero__actions">
+          <Link className="button button--saffron" href={`/recipe/${recipe.id}`}>
+            Read the recipe<span aria-hidden="true">→</span>
+          </Link>
+          <BatchStepper recipeId={recipe.id} batches={batches} tone="light" />
+          <button type="button" className="text-link text-link--light" onClick={() => removeRecipe(recipe.id)}>
+            Take it off
+          </button>
+        </div>
+
+        <aside className="hero__glance" aria-label="What it needs">
+          <p className="hero__glance-title">What it needs</p>
+          <ul>
+            {preview.map((line) => (
+              <li key={line.key}>
+                <i style={{ background: `hsl(${AISLE_HUE[line.aisle]})` }} aria-hidden="true" />
+                <span>{line.label}</span>
+                <b>{line.amount}</b>
+              </li>
+            ))}
+          </ul>
+          {lines.length > preview.length ? (
+            <Link className="hero__glance-more" href={`/recipe/${recipe.id}`}>
+              +{lines.length - preview.length} more
+            </Link>
+          ) : null}
+        </aside>
+      </div>
+
+      <div className="hero__media">
         <FoodPhoto
           src={recipe.image}
           blurDataURL={recipe.blurDataURL}
           alt={recipe.title}
-          sizes="(max-width: 900px) 92vw, 520px"
+          sizes="(max-width: 820px) 100vw, 560px"
+          className="hero__photo"
           eager
         />
-        <span className="featured__stamp">cooking next</span>
-      </Link>
-
-      <div className="featured__body">
-        <p className="eyebrow">{[recipe.cuisine, recipe.category].filter(Boolean).join(" · ") || "Your recipe"}</p>
-        <h2 id="featured-title">
-          <Link href={`/recipe/${recipe.id}`}>{recipe.title}</Link>
-        </h2>
-        <p className="featured__facts">
-          {recipe.ingredients.length} ingredients · {recipe.steps.length} steps
-          {recipe.time ? ` · ${recipe.time}` : ""}
-          {recipe.servings ? ` · ${recipe.servings}` : ""}
-        </p>
-
-        <ul className="glance">
-          {preview.map((line) => (
-            <li key={line.key}>
-              <i style={{ background: `hsl(${AISLE_HUE[line.aisle]})` }} aria-hidden="true" />
-              <span>{line.label}</span>
-              <b>{line.amount}</b>
-            </li>
-          ))}
-          {lines.length > preview.length ? (
-            <li className="glance__more">
-              <Link href={`/recipe/${recipe.id}`}>+{lines.length - preview.length} more</Link>
-            </li>
-          ) : null}
-        </ul>
-
-        <div className="featured__actions">
-          <Link className="button button--solid" href={`/recipe/${recipe.id}`}>
-            Cook this<span aria-hidden="true"> →</span>
-          </Link>
-          <BatchStepper recipeId={recipe.id} batches={batches} />
-          <button type="button" className="text-link" onClick={() => removeRecipe(recipe.id)}>
-            Take off the menu
-          </button>
-        </div>
+        <div className="hero__scrim" aria-hidden="true" />
       </div>
     </section>
   );
@@ -101,73 +108,63 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-/** The home page: what you are cooking, front and centre. */
+/** The home page: what I am cooking, front and centre. */
 export function MenuBoard() {
   const { planned, hydrated, state, addRecipe, cookNext, removeRecipe, plannedIds } = usePantry();
 
   const lines = useMemo(() => buildMarketList(planned), [planned]);
   const picked = countPicked(lines, state.picked);
   const aisles = new Set(lines.map((line) => line.aisle)).size;
-  const nextUp = lines.filter((line) => !state.picked.includes(line.key)).slice(0, 6);
-  const [featured, ...rest] = planned;
+  const left = lines.filter((line) => !state.picked.includes(line.key));
+  const [next, ...rest] = planned;
 
-  if (!hydrated) {
-    return (
-      <div className="loading" role="status">
-        Setting the table…
-      </div>
-    );
-  }
+  if (!hydrated) return <Opening label="Opening the pantry…" />;
 
   return (
     <div className="board">
       <header className="board__head">
         <div>
-          <p className="eyebrow">YOUR MENU · THIS WEEK</p>
+          <p className="eyebrow">This week</p>
           <h1>
-            On the <em>menu</em>
+            What I&apos;m <em>cooking</em>
           </h1>
           <p className="board__lede">
             {planned.length
-              ? `${planned.length} ${planned.length === 1 ? "recipe" : "recipes"} lined up, and every ingredient they need is already on your market list.`
-              : "Nothing on the menu yet. Find something to cook and its groceries will gather themselves."}
+              ? `${planned.length} ${planned.length === 1 ? "recipe" : "recipes"} lined up. Everything they need is already on the market list.`
+              : "Nothing lined up yet. Pick a recipe and its groceries show up on the list by themselves."}
           </p>
         </div>
         <div className="board__head-actions">
           <Link className="button button--solid" href="/discover">
-            Find a recipe<span aria-hidden="true"> →</span>
+            Find something to cook<span aria-hidden="true">→</span>
           </Link>
-          <button
-            type="button"
-            className="button"
-            onClick={() => addRecipe(randomRecipe(plannedIds))}
-          >
-            Surprise me
+          <button type="button" className="button" onClick={() => addRecipe(randomRecipe(plannedIds))}>
+            Pick one for me
           </button>
         </div>
       </header>
 
       {planned.length ? (
         <>
-          <section className="stats" aria-label="This week at a glance">
-            <Stat value={String(planned.length)} label={planned.length === 1 ? "recipe on the menu" : "recipes on the menu"} />
-            <Stat value={String(lines.length)} label="things to buy" />
-            <Stat value={`${picked}/${lines.length}`} label="already picked up" />
-            <Stat value={String(aisles)} label={aisles === 1 ? "aisle to visit" : "aisles to visit"} />
-          </section>
+          <CookingNext entry={next} />
 
-          <Featured entry={featured} />
+          <section className="stats" aria-label="This week in numbers">
+            <Stat value={String(planned.length)} label={planned.length === 1 ? "recipe lined up" : "recipes lined up"} />
+            <Stat value={String(lines.length)} label="things to buy" />
+            <Stat value={`${picked}/${lines.length}`} label="already in the basket" />
+            <Stat value={String(aisles)} label={aisles === 1 ? "aisle to walk" : "aisles to walk"} />
+          </section>
 
           {rest.length ? (
             <section className="board__section" aria-labelledby="also-heading">
               <div className="section-head">
                 <div>
-                  <p className="eyebrow">STILL TO COME</p>
-                  <h2 id="also-heading">Also this week</h2>
+                  <p className="eyebrow">After that</p>
+                  <h2 id="also-heading">Also lined up</h2>
                 </div>
-                <span className="section-head__note">
-                  {rest.length} {rest.length === 1 ? "recipe" : "recipes"} waiting
-                </span>
+                <Link className="text-link" href="/discover">
+                  Add another<span aria-hidden="true">→</span>
+                </Link>
               </div>
 
               <div className="grid">
@@ -177,7 +174,7 @@ export function MenuBoard() {
                     <div className="grid__item-tools">
                       <BatchStepper recipeId={recipe.id} batches={batches} />
                       <button type="button" className="text-link" onClick={() => cookNext(recipe.id)}>
-                        Cook next
+                        Cook this next
                       </button>
                       <button
                         type="button"
@@ -196,17 +193,17 @@ export function MenuBoard() {
           <section className="market-peek" aria-labelledby="peek-heading">
             <div className="section-head">
               <div>
-                <p className="eyebrow">THE PANTRY RUN</p>
-                <h2 id="peek-heading">Next off the shelf</h2>
+                <p className="eyebrow">The pantry run</p>
+                <h2 id="peek-heading">Still to buy</h2>
               </div>
               <Link className="text-link" href="/market">
-                Open the market list<span aria-hidden="true"> →</span>
+                Open the market list<span aria-hidden="true">→</span>
               </Link>
             </div>
 
-            {nextUp.length ? (
+            {left.length ? (
               <ul className="peek-list">
-                {nextUp.map((line) => (
+                {left.slice(0, 8).map((line) => (
                   <li key={line.key}>
                     <i style={{ background: `hsl(${AISLE_HUE[line.aisle]})` }} aria-hidden="true" />
                     <span>{line.label}</span>
@@ -216,26 +213,25 @@ export function MenuBoard() {
                 ))}
               </ul>
             ) : (
-              <p className="empty-note">Everything on the list is picked up. Time to cook.</p>
+              <p className="empty-note">Everything is ticked off. Time to cook.</p>
             )}
           </section>
         </>
       ) : (
         <section className="empty">
           <div className="empty__art" aria-hidden="true">
-            <span>✦</span>
+            <i />
+            <i />
+            <i />
           </div>
-          <h2>An empty menu is a fresh start</h2>
-          <p>
-            Search the shelf for something to cook, paste a recipe from anywhere on the web, or let the pantry pick for
-            you.
-          </p>
+          <h2>Nothing on the menu</h2>
+          <p>Search the shelf, paste a link from anywhere on the web, or let the pantry choose. The groceries sort themselves out.</p>
           <div className="empty__actions">
             <Link className="button button--solid" href="/discover">
-              Browse recipes
+              Browse everything
             </Link>
             <button type="button" className="button" onClick={() => addRecipe(randomRecipe())}>
-              Surprise me
+              Pick one for me
             </button>
             <Link className="text-link" href="/discover#import">
               Import from a website

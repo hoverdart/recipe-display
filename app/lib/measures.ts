@@ -307,6 +307,22 @@ export function usefulNotes(totals: MeasureTotals): string | undefined {
 }
 
 /**
+ * Words that describe what you do to an ingredient, not which one it is, so
+ * "garlic cloves crushed" and "garlic" end up on the same shopping line.
+ *
+ * Deliberately conservative: "chopped", "diced" and "sliced" stay, because
+ * chopped tomatoes in a tin are not the same shop item as fresh ones.
+ */
+const PREPARATION_WORDS = new Set([
+  "crushed", "minced", "peeled", "halved", "quartered", "beaten", "softened",
+  "melted", "cubed", "shredded", "trimmed", "drained", "rinsed", "finely",
+  "roughly", "freshly", "thinly", "large", "small", "medium", "extra",
+]);
+
+/** Trailing notes that belong on the recipe, not on the list. */
+const TRAILING_NOTES = /\s+(?:plus\s+extra\s+to\s+serve|to\s+serve|to\s+taste|to\s+garnish|for\s+garnish|optional)\b.*$/;
+
+/**
  * Ingredient names arrive in every casing and both numbers ("Onion", "onions"),
  * so they are folded together before amounts are merged.
  */
@@ -316,9 +332,10 @@ export function normalizeName(name: string): string {
     .replace(/\(.*?\)/g, " ")
     .replace(/[^a-z\s-]/g, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .replace(TRAILING_NOTES, "");
 
-  const words = cleaned.split(" ");
+  const words = cleaned.split(" ").filter((word) => word && !PREPARATION_WORDS.has(word));
   const last = words.pop() ?? "";
   return [...words, singularize(last)].join(" ").trim();
 }

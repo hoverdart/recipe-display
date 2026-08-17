@@ -35,9 +35,14 @@ function collect(planned: PlannedRecipe[]): Draft[] {
   return Array.from(drafts.values());
 }
 
-/** Sources disagree on capitalisation, so the most common spelling wins. */
+/**
+ * Sources disagree on wording, so the plainest spelling wins: shortest first,
+ * then whichever appeared most often. "Garlic" beats "Garlic cloves crushed".
+ */
 function bestLabel(labels: Map<string, number>): string {
-  const [label] = Array.from(labels.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const [label] = Array.from(labels.entries()).sort(
+    (a, b) => a[0].length - b[0].length || b[1] - a[1] || a[0].localeCompare(b[0]),
+  )[0];
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 

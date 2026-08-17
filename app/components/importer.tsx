@@ -30,7 +30,7 @@ export function Importer() {
     setError("");
 
     if (!url.trim()) {
-      setError("Paste a recipe address first.");
+      setError("Paste a recipe link first.");
       return;
     }
 
@@ -68,9 +68,9 @@ export function Importer() {
           ↗
         </span>
         <div>
-          <p className="eyebrow">A RECIPE FROM ANYWHERE</p>
-          <h2 id="import-heading">Found a keeper?</h2>
-          <p>Paste the address and we will read its title, ingredients, method and photo into your pantry.</p>
+          <p className="eyebrow">From anywhere on the web</p>
+          <h2 id="import-heading">Got a link?</h2>
+          <p>Paste it. Saffron pulls out the title, ingredients, method and photo, and puts it on the shelf.</p>
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export function Importer() {
             className="photo--review"
           />
           <div className="review__body">
-            <p className="eyebrow">READY TO SAVE</p>
+            <p className="eyebrow">Ready to save</p>
             <h3>{found.title}</h3>
             <p className="review__facts">
               {[found.sourceName, found.time, found.servings, `${found.ingredients.length} ingredients`, `${found.steps.length} steps`]
@@ -101,7 +101,7 @@ export function Importer() {
             </ul>
             <div className="review__actions">
               <button type="button" className="button button--solid" onClick={save}>
-                Save to my kitchen<span aria-hidden="true"> →</span>
+                Save it to my pantry<span aria-hidden="true">→</span>
               </button>
               <button type="button" className="text-link" onClick={reset}>
                 Try another link
@@ -116,14 +116,14 @@ export function Importer() {
             <input
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://a-recipe-you-love.com/…"
+              placeholder="https://a-recipe-i-like.com/…"
               inputMode="url"
               disabled={busy}
             />
           </label>
           <button type="submit" className="button button--solid" disabled={busy}>
-            {busy ? "Reading the page…" : "Read the recipe"}
-            <span aria-hidden="true">{busy ? " …" : " →"}</span>
+            {busy ? "Reading the page…" : "Pull it in"}
+            <span aria-hidden="true">{busy ? "…" : "→"}</span>
           </button>
         </form>
       )}
