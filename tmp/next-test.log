@@ -1,0 +1,25 @@
+
+> nextjs@0.1.0 dev
+> next dev --port 3040
+
+▲ Next.js 16.2.4 (Turbopack)
+- Local:         http://localhost:3040
+- Network:       http://192.168.1.181:3040
+✓ Ready in 3.6s
+⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of /Users/shauryaverma/Documents/GitHub/recipe-display/package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * /Users/shauryaverma/Documents/GitHub/recipe-display/.kiss-worktrees/kiss_wt-1786985422-f2ddd3fa/package-lock.json
+
+
+○ Compiling / ...
+ GET / 200 in 5.7s (next.js: 5.4s, application-code: 323ms)
+ POST /api/recipes/extract 502 in 474ms (next.js: 135ms, application-code: 339ms)
+ POST /api/recipes/extract 200 in 2.5s (next.js: 6ms, application-code: 2.5s)
+✓ Compiled in 58ms
+ POST /api/recipes/extract 200 in 570ms (next.js: 3ms, application-code: 568ms)
+ GET / 200 in 98ms (next.js: 17ms, application-code: 81ms)
+ POST /api/recipes/extract 400 in 12ms (next.js: 4ms, application-code: 9ms)
+ POST /api/recipes/extract 400 in 22ms (next.js: 17ms, application-code: 5ms)

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Ingredient = {
   id: string;
@@ -19,6 +19,16 @@ type Recipe = {
   description: string;
   art: "tomato" | "green" | "gold" | "berry";
   ingredients: Ingredient[];
+  instructions?: string[];
+};
+
+type ExtractedRecipe = {
+  title: string;
+  source: string;
+  time: string;
+  servings: string;
+  ingredients: string[];
+  instructions: string[];
 };
 
 const STORAGE_KEY = "saffron-pantry-v1";
@@ -91,51 +101,33 @@ const recipes: Recipe[] = [
 
 const starterPlan = [recipes[0]];
 
-function makeImportedRecipe(url: string, ingredientText: string): Recipe | null {
-  const trimmedUrl = url.trim();
-  if (!trimmedUrl) return null;
-
-  let source = "A saved recipe";
-  let title = "Recipe from the web";
-  try {
-    const normalizedUrl = trimmedUrl.startsWith("http") ? trimmedUrl : `https://${trimmedUrl}`;
-    const parsedUrl = new URL(normalizedUrl);
-    source = parsedUrl.hostname.replace(/^www\./, "");
-    title = `Recipe from ${source}`;
-  } catch {
-    return null;
-  }
-
-  const ingredients = ingredientText
-    .split(/[\n,]/)
-    .map((entry, index): Ingredient | null => {
-      const cleanEntry = entry.trim();
-      if (!cleanEntry) return null;
-      const match = cleanEntry.match(/^([\d¼½¾⅓⅔]+(?:\s*[\w]+)?)\s+(.+)$/i);
-      return {
-        id: `imported-${Date.now()}-${index}`,
-        name: match?.[2] ?? cleanEntry,
-        amount: match?.[1] ?? "as needed",
-        category: "Pantry",
-      };
-    })
-    .filter((ingredient): ingredient is Ingredient => ingredient !== null);
+function parseIngredientLine(entry: string, index: number): Ingredient {
+  const cleanEntry = entry.trim();
+  const amountMatch = cleanEntry.match(
+    /^((?:\d+(?:[./]\d+)?|[¼½¾⅓⅔])(?:\s+(?:\d+(?:[./]\d+)?|[¼½¾⅓⅔]))?(?:\s*(?:cups?|tablespoons?|tbsp\.?|teaspoons?|tsp\.?|lbs?\.?|ounces?|oz\.?|kg|g|ml|l|cloves?|cans?|packages?|bunch(?:es)?|loaves?|sticks?|large|medium|small))?)\s+(.+)$/i,
+  );
 
   return {
-    id: `recipe-${Date.now()}`,
-    title,
-    source,
-    time: "Time unknown",
-    servings: "Saved from web",
-    label: "Your find",
-    description: ingredients.length ? "Ingredients added to your market list." : "Add ingredient amounts whenever you are ready.",
-    art: "berry",
-    ingredients,
+    id: `imported-${Date.now()}-${index}`,
+    name: amountMatch?.[2] ?? cleanEntry,
+    amount: amountMatch?.[1] ?? "as needed",
+    category: "Pantry",
   };
 }
 
-function preventFormEnter(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key === "Enter") event.preventDefault();
+function makeImportedRecipe(details: ExtractedRecipe): Recipe {
+  return {
+    id: `recipe-${Date.now()}`,
+    title: details.title,
+    source: details.source,
+    time: details.time,
+    servings: details.servings,
+    label: "Your find",
+    description: "Imported from the original recipe and added to your market list.",
+    art: "berry",
+    ingredients: details.ingredients.map(parseIngredientLine),
+    instructions: details.instructions,
+  };
 }
 
 function PantryMark() {
@@ -167,7 +159,9 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [showImporter, setShowImporter] = useState(false);
   const [website, setWebsite] = useState("");
-  const [ingredientText, setIngredientText] = useState("");
+  const [extractedRecipe, setExtractedRecipe] = useState<ExtractedRecipe | null>(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [importError, setImportError] = useState("");
   const [notice, setNotice] = useState("");
   const [ready, setReady] = useState(false);
 
@@ -245,16 +239,43 @@ export default function Home() {
     );
   };
 
-  const handleImport = (event: FormEvent<HTMLFormElement>) => {
+  const resetImporter = () => {
+    setWebsite("");
+    setExtractedRecipe(null);
+    setImportError("");
+  };
+
+  const handleExtraction = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const importedRecipe = makeImportedRecipe(website, ingredientText);
-    if (!importedRecipe) {
-      setNotice("Enter a valid recipe website to save it.");
+    setImportError("");
+
+    if (!website.trim()) {
+      setImportError("Paste a recipe website address first.");
       return;
     }
-    saveRecipe(importedRecipe);
-    setWebsite("");
-    setIngredientText("");
+
+    setIsExtracting(true);
+    try {
+      const response = await fetch("/api/recipes/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: website }),
+      });
+      const payload = (await response.json()) as ExtractedRecipe & { message?: string };
+      if (!response.ok) throw new Error(payload.message ?? "We could not import that recipe. Try another link.");
+
+      setExtractedRecipe(payload);
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : "We could not import that recipe. Try another link.");
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const saveImportedRecipe = () => {
+    if (!extractedRecipe) return;
+    saveRecipe(makeImportedRecipe(extractedRecipe));
+    resetImporter();
     setShowImporter(false);
   };
 
@@ -350,14 +371,31 @@ export default function Home() {
         <section className="import-section" id="import-recipe">
           <div className="import-copy">
             <span className="source-mark" aria-hidden="true">↗</span>
-            <div><p className="eyebrow">RECIPE FROM ANYWHERE</p><h2>Found a keeper?</h2><p>Paste a recipe website and add its ingredients. It stays in your kitchen, and on your list.</p></div>
+            <div><p className="eyebrow">RECIPE FROM ANYWHERE</p><h2>Found a keeper?</h2><p>Paste a recipe website. We&apos;ll gather its title, ingredients, and method for your kitchen.</p></div>
           </div>
-          <button className="import-toggle" type="button" onClick={() => setShowImporter((isOpen) => !isOpen)} aria-expanded={showImporter}>{showImporter ? "Close" : "Save a website"} <span>→</span></button>
+          <button className="import-toggle" type="button" onClick={() => setShowImporter((isOpen) => !isOpen)} aria-expanded={showImporter}>{showImporter ? "Close" : "Import a website"} <span>→</span></button>
           {showImporter && (
-            <form className="import-form" onSubmit={handleImport}>
-              <label>Recipe link<input value={website} onChange={(event) => setWebsite(event.target.value)} onKeyDown={preventFormEnter} placeholder="https://your-favorite-recipe.com/..." inputMode="url" /></label>
-              <label>Ingredients <small>one per line, with amounts if you have them</small><textarea value={ingredientText} onChange={(event) => setIngredientText(event.target.value)} placeholder={"2 lbs chicken thighs\n3 tomatoes\n1 bunch basil"} rows={4} /></label>
-              <button type="submit" className="save-recipe-button">Save to my kitchen <span>→</span></button>
+            <form className="import-form" onSubmit={handleExtraction}>
+              {extractedRecipe ? (
+                <section className="import-preview" aria-labelledby="import-preview-title">
+                  <div className="import-preview__heading">
+                    <div><p className="eyebrow">READY TO SAVE</p><h3 id="import-preview-title">{extractedRecipe.title}</h3><p>{extractedRecipe.source} · {extractedRecipe.time} · {extractedRecipe.servings}</p></div>
+                    <button type="button" className="preview-reset" onClick={resetImporter}>Try another link</button>
+                  </div>
+                  <div className="import-preview__columns">
+                    <div><h4>Ingredients <span>{extractedRecipe.ingredients.length}</span></h4><ul>{extractedRecipe.ingredients.map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul></div>
+                    <div><h4>Method <span>{extractedRecipe.instructions.length} steps</span></h4><ol>{extractedRecipe.instructions.map((instruction, index) => <li key={`${index}-${instruction}`}>{instruction}</li>)}</ol></div>
+                  </div>
+                </section>
+              ) : (
+                <label>Recipe link <small>we&apos;ll read the recipe details for you</small><input value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://your-favorite-recipe.com/..." inputMode="url" disabled={isExtracting} /></label>
+              )}
+              {importError && <p className="import-error" role="alert">{importError}</p>}
+              {extractedRecipe ? (
+                <button type="button" className="save-recipe-button" onClick={saveImportedRecipe}>Save to my kitchen <span>→</span></button>
+              ) : (
+                <button type="submit" className="save-recipe-button" disabled={isExtracting}>{isExtracting ? "Finding recipe…" : "Find recipe"} <span>{isExtracting ? "…" : "→"}</span></button>
+              )}
             </form>
           )}
         </section>
@@ -365,7 +403,16 @@ export default function Home() {
         <section className="week-section" id="this-week" aria-labelledby="this-week-heading">
           <div className="section-heading"><div><p className="eyebrow">YOUR COOKING SHELF</p><h2 id="this-week-heading">On the menu</h2></div><span className="week-count">{plannedRecipes.length} recipe{plannedRecipes.length === 1 ? "" : "s"} saved</span></div>
           <div className="saved-recipes">
-            {plannedRecipes.map((recipe) => <article className="saved-recipe" key={recipe.id}><FoodArt variant={recipe.art} /><div><span>{recipe.source}</span><h3>{recipe.title}</h3><p>{recipe.time} · {recipe.servings}</p></div><button type="button" onClick={() => removeRecipe(recipe.id)} aria-label={`Remove ${recipe.title}`}>×</button></article>)}
+            {plannedRecipes.map((recipe) => (
+              <article className="saved-recipe" key={recipe.id}>
+                <FoodArt variant={recipe.art} />
+                <div>
+                  <span>{recipe.source}</span><h3>{recipe.title}</h3><p>{recipe.time} · {recipe.servings}</p>
+                  {recipe.instructions?.length ? <details className="saved-recipe__details"><summary>See recipe</summary><ol>{recipe.instructions.map((instruction, index) => <li key={`${recipe.id}-${index}`}>{instruction}</li>)}</ol></details> : null}
+                </div>
+                <button type="button" onClick={() => removeRecipe(recipe.id)} aria-label={`Remove ${recipe.title}`}>×</button>
+              </article>
+            ))}
           </div>
         </section>
       </section>

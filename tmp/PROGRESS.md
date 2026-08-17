@@ -9,3 +9,25 @@
 - Rebuilt `app/globals.css` with a custom responsive pantry/kitchen visual language and reduced-motion support, and updated metadata in `app/layout.tsx`.
 - Browser-tested recipe search, plan additions, list aggregation, check-off state, website save, supplied ingredient parsing, and persistence across reloads.
 - Final `npm run lint`, `npx tsc --noEmit`, and `npm run build` checks passed. Application source files in `app/` were staged with git.
+
+## URL recipe extraction feature (in progress)
+
+### Planned changes
+
+1. `app/api/recipes/extract/route.ts` (new): accept a recipe URL, validate it before every outbound request, retrieve a bounded HTML document, parse JSON-LD Recipe metadata, and return a title, ingredients, instructions, source, time, and servings.
+2. `app/page.tsx`: replace the manual-ingredient-required URL import with an extraction request and a reviewable parsed recipe card; persist extracted instructions and metadata with the saved recipe.
+3. `app/globals.css`: style the importer’s progress/error/review states without disturbing its responsive layout.
+4. `tmp/` only: keep research and verification notes. No new dependency is planned; the standard route handler and native fetch are sufficient.
+
+### Verification plan
+
+- Reproduce importing a public JSON-LD recipe URL in the browser and verify title, ingredients, instructions, saved recipe, and market list.
+- Verify malformed/unsupported links produce a clear non-destructive error.
+- Run the project’s impacted checks at the end, including the required full lint/typecheck equivalent.
+
+### Completed verification
+
+- Browser end-to-end: imported BBC Good Food's public Slow-cooker chicken casserole. The application extracted the expected title, 14 ingredient lines, six method steps, source, duration, and servings, then displayed the result for review.
+- Browser end-to-end: saved the reviewed recipe. It appeared in the cooking shelf, exposed its persisted method through `See recipe`, populated 14 additional market-list lines, and remained after a full browser reload.
+- End-to-end HTTP validation: `POST /api/recipes/extract` rejects `http://127.0.0.1:3000/admin` and a malformed URL with explicit `400` JSON errors.
+- The initial live Allrecipes trial returned a source-site access error, which the importer presented non-destructively; BBC Good Food was used for the successful real-site verification.
